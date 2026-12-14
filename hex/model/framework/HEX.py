@@ -465,7 +465,7 @@ class HEX(baseframework):
                 vision_query_tokens = torch.cat(current_queue + fillers, dim=1)
             else:
                 vision_query_tokens = torch.cat(current_queue, dim=1)
-            vision_query_tokens = self.query_proj(vision_query_tokens)
+            vision_query_tokens = self.query_proj(vision_query_tokens.to(self.query_proj.weight.dtype))
             last_hidden = torch.cat([last_hidden[:, :-8, :], vision_query_tokens], dim=1)
         
         # step 2: state prediction with qwen last_hidden
@@ -482,6 +482,10 @@ class HEX(baseframework):
                 
         # Step 3: Action Expert Forward
         with torch.autocast("cuda", dtype=torch.float32):
+            action_dtype = next(self.action_model.parameters()).dtype
+            last_hidden = last_hidden.to(action_dtype)
+            if state_hidden is not None:
+                state_hidden = state_hidden.to(action_dtype)
             pred_actions = self.action_model.predict_action(last_hidden, state_hidden, tags)  # (B, chunk_len, action_dim)
 
         normalized_actions = pred_actions.detach().float().cpu().numpy()

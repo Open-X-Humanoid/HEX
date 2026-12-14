@@ -6,6 +6,7 @@ Base framework abstraction providing:
 Note: No device placement or optimizer concerns handled here (delegated to trainer).
 """
 
+import os
 import torch
 import numpy as np
 from pathlib import Path
@@ -70,6 +71,13 @@ class baseframework(PreTrainedModel):
         """
         pretrained_checkpoint = Path(pretrained_checkpoint)
         model_config, norm_stats = read_mode_config(pretrained_checkpoint)  # read config and norm_stats
+
+        if not is_train:
+            run_dir = pretrained_checkpoint.resolve().parents[1]
+            model_config["run_root_dir"] = str(run_dir.parent)
+            model_config["run_id"] = run_dir.name
+            if os.environ.get("HEX_BASE_VLM"):
+                model_config["framework"]["qwenvl"]["base_vlm"] = os.environ["HEX_BASE_VLM"]
 
         config = dict_to_namespace(model_config)
         model_config = config

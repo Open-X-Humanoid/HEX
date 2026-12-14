@@ -2,6 +2,7 @@
 # Licensed under the MIT License, Version 1.0 (the "License"); 
 # Implemented by [Jinhui YE / HKUST University] in [2025].
 
+import os
 import torch
 from typing import Optional, List
 from transformers.modeling_outputs import CausalLMOutputWithPast
@@ -57,7 +58,7 @@ class _QWen3_VL_Interface(nn.Module):
 
         model = Qwen3VLForConditionalGeneration.from_pretrained(
             model_id,
-            attn_implementation="flash_attention_2",
+            attn_implementation=os.environ.get("HEX_ATTN_IMPLEMENTATION", "flash_attention_2"),
             dtype=torch.bfloat16,
             device_map="cuda",
         )

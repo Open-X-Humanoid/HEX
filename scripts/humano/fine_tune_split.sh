@@ -1,9 +1,9 @@
-#!/bin/bash
-# set -e
+#!/usr/bin/env bash
+set -euo pipefail
 
-# bash /wgi/tina_lv/bsh/HEX/scripts/humano/fine_tune_hex_split.sh
-
-cd /wgi/tina_lv/bsh/code/HEX || exit 1
+hex_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+cd "$hex_root"
+source "$hex_root/scripts/humano/env.sh"
 
 export PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}"
 export TOKENIZERS_PARALLELISM=false
@@ -12,10 +12,10 @@ export NCCL_ASYNC_ERROR_HANDLING=1
 export NCCL_TIMEOUT=1000
 export action_input_dim=2
 
-para_type=2B
-base_vlm=/wgi/tina_lv/bsh/HEX/pretrained_models/Qwen3-VL-${para_type}-Instruct
-python_bin=/wgi/tina_lv/bsh/miniconda3/envs/hex/bin/python
-data_root_dir=/wgi/tina_lv/bsh/code/HUMANO/data/train
+para_type="${PARA_TYPE:-2B}"
+base_vlm="${BASE_VLM:-$HEX_BASE_VLM}"
+python_bin="$HEX_PYTHON"
+data_root_dir="${HUMANO_DATA_ROOT:-$HUMANO_ROOT/data/train}"
 
 vision_history_length=2
 enable_mee=false
@@ -23,19 +23,15 @@ max_train_steps=30000
 save_interval=30000
 train_steps_k="$((max_train_steps / 1000))k"
 run_id=hex_ac50_${train_steps_k}_state_query_history${vision_history_length}_ft
-run_root_dir=/wgi/tina_lv/bsh/HEX/pretrained_models/hex/humano_split_${para_type}
+run_root_dir="${RUN_ROOT_DIR:-$HEX_MODEL_ROOT/hex/humano_split_${para_type}}"
 
-pretrained_run_root_dir=/wgi/tina_lv/bsh/HEX/pretrained_models/HEX-Model
-pretrained_run_id=hex_ac100_200k_state_query_history2
-pretrained_models_path=${pretrained_run_root_dir}/${pretrained_run_id}/checkpoints/steps_200000_pytorch_model.pt
+pretrained_run_root_dir="$PRETRAINED_RUN_ROOT_DIR"
+pretrained_run_id="${PRETRAINED_RUN_ID:-hex_ac100_200k_state_query_history2}"
+pretrained_models_path="${PRETRAINED_MODELS_PATH:-${pretrained_run_root_dir}/${pretrained_run_id}/checkpoints/steps_200000_pytorch_model.pt}"
 visible_devices="${CUDA_VISIBLE_DEVICES:-0,1,2,3,4,5,6,7}"
 num_processes=8
 
-# suites=(advanced basic condition goal long movement object spatial)
-suites=(advanced condition goal)
-suites=(long movement)
-suites=(object spatial)
-# suites=(basic)
+read -r -a suites <<< "${SUITES:-advanced condition goal long movement object spatial basic}"
 
 for suite in "${suites[@]}"; do
   echo "Fine-tuning HUMANO suite: ${suite}"

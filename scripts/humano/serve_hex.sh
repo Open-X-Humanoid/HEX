@@ -1,17 +1,20 @@
 #!/bin/bash
-set -e
+set -euo pipefail
 
-cd /wgi/tina_lv/bsh/code/HEX
-
-humano_root=/wgi/tina_lv/bsh/code/HUMANO
-hex_root=/wgi/tina_lv/bsh/HEX
-python_bin=/wgi/tina_lv/bsh/miniconda3/envs/hex/bin/python
-checkpoint_path="${CHECKPOINT_PATH:-${hex_root}/pretrained_models/hex/humano_split_2B/basic/hex_ac50_30k_state_query_history2_ft/checkpoints/steps_30000_pytorch_model.pt}"
+hex_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+cd "$hex_root"
+source "$hex_root/scripts/humano/env.sh"
+humano_root="$HUMANO_ROOT"
+python_bin="$HEX_PYTHON"
+checkpoint_path="$CHECKPOINT_PATH"
 host="${HOST:-127.0.0.1}"
 port="${PORT:-22085}"
 
 export PYTHONPATH="$PWD:${humano_root}/src:${hex_root}/examples/HUMANO${PYTHONPATH:+:$PYTHONPATH}"
 export TOKENIZERS_PARALLELISM=false
+export PYTHONUNBUFFERED=1
+export NO_ALBUMENTATIONS_UPDATE=1
+export HEX_ATTN_IMPLEMENTATION="${HEX_ATTN_IMPLEMENTATION:-sdpa}"
 export CUDA_VISIBLE_DEVICES="${CUDA_VISIBLE_DEVICES:-0}"
 
 exec "$python_bin" -m humano.policy.server \

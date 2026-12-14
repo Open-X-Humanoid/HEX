@@ -29,10 +29,12 @@ During deployment, HEX directly predicts arm, hand, and waist actions, while pro
 
 ## News
 
+- ✅ **2026/12/14**: Added a HUMANO evaluation workflow for separate HEX inference and Isaac Sim environments. See [HUMANO evaluation](examples/HUMANO/README.md).
 - ✅ **2026/10/04** Optimize the pretraining and fine-tuning code.
 - ✅ **2026/10/01** Release improved model checkpoints with better performance.
 - ✅ **2026/09/18**: All pretraining and fine-tuning datasets for HEX have been released.
 - ✅ **2026/05/17**: The pretraining and fine-tuning code for HEX has been released.
+
 
   
 ## Installation
@@ -89,7 +91,8 @@ We release the pretrained HEX checkpoint and provide an improved checkpoint trai
 
 | Description | Params | Link |
 |:-----------:|:------:|:----:|
-| HEX | 2.4B | 🤗 [HEX-model](https://huggingface.co/X-Humanoid/HEX-Model) |
+| HEX pretrained Model | 2.4B | 🤗 [HEX-pretrained-model](https://huggingface.co/X-Humanoid/HEX-Model/tree/main/pretrained_model) |
+| HEX fine-tuned on HUMANO | 2.4B | 🤗 [HEX-finetuned-model](https://huggingface.co/X-Humanoid/HEX-Model/tree/main/humano_finetuned) |
 
 ### Download HEX Checkpoints
 
@@ -266,9 +269,41 @@ When training your own low-level controller, please make sure that the command s
 
 ## Simulation
 
-Thanks to the cross-embodiment capability of VLA models, HEX can also be evaluated in simulation environments such as LIBERO.
+HEX supports training and evaluation with both HUMANO and LIBERO. The HUMANO workflow is listed first; LIBERO instructions are folded below.
 
-First, download the LIBERO datasets:
+### HUMANO Training
+
+Fine-tune the pretrained HEX checkpoint on HUMANO demonstrations. Install the HEX training dependencies and HUMANO dataset, then configure the paths with `BASE_VLM`, `PRETRAINED_MODELS_PATH`, and `HUMANO_DATA_ROOT` as needed. The default script jointly trains on `HUMANO/data/train`:
+
+The HUMANO scripts share `scripts/humano/env.sh` for model, dataset, and Python paths. Models default to `pretrained_models/` (with legacy `pretrain_models/` support). The pretrained run is detected under `HEX-Model/pretrained_model/`, `pretrained_model/`, or the legacy `HEX-Model/` layout. Use `HEX_MODEL_ROOT`, `PRETRAINED_RUN_ROOT_DIR`, `PRETRAINED_RUN_ID`, or `HEX_PYTHON` to override these defaults.
+
+```bash
+bash scripts/humano/fine_tune_joint.sh
+```
+
+To train a separate checkpoint for each suite instead, configure `SUITES` and run:
+
+```bash
+bash scripts/humano/fine_tune_split.sh
+```
+
+### HUMANO Evaluation
+
+[HUMANO](https://github.com/Symbiosis-Robotics/HUMANO) evaluation uses two Python environments: HEX serves model inference, while HUMANO runs MuJoCo/Isaac Sim. Follow [examples/HUMANO/README.md](examples/HUMANO/README.md) to create or select both environments and run all-suite ID, OOD, or combined evaluation with a fine-tuned checkpoint.
+
+The default run evaluates all eight ID suites. Add `--all-conditions` to include all seven OOD conditions:
+
+```bash
+bash scripts/humano/eval_all_suites.sh
+bash scripts/humano/eval_all_suites.sh --all-conditions
+```
+
+<details>
+<summary><b>LIBERO training and evaluation</b></summary>
+
+### LIBERO Training
+
+Download the LIBERO datasets:
 
 ```bash
 python hex/utils/download_dataset_libero.py --base_dir /your/dataset/path
@@ -288,7 +323,9 @@ Then start training with:
 bash scripts/libero/train_hex_libero.sh
 ```
 
-For evaluation, modify the following fields in [`scripts/libero/eval_libero.sh`](scripts/libero/eval_libero.sh):
+### LIBERO Evaluation
+
+Follow the [LIBERO guide](examples/LIBERO/README.md) for environment setup and the two-terminal inference/evaluation workflow. Configure the checkpoint fields in [`scripts/libero/eval_libero.sh`](scripts/libero/eval_libero.sh):
 
 - `ckpt_root`: root directory of the trained checkpoint
 - `ckpt_path`: relative path to the checkpoint file
@@ -298,6 +335,8 @@ Then run:
 ```bash
 bash scripts/libero/eval_libero.sh
 ```
+
+</details>
 
 
 ## Citation
